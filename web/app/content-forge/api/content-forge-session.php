@@ -480,7 +480,7 @@ function parseSessionJson(string $raw): array
         ],
         'formatCheck' => $fmtCount,
         'avgTqs'      => $count > 0 ? round($totalTqs / $count, 1) : 0,
-        'summary'     => (string) ($decoded['summary'] ?? ''),
+        'summary'     => bezDlugichMyslnikow((string) ($decoded['summary'] ?? '')),
     ];
 }
 
@@ -516,6 +516,16 @@ function parseTopicJson(string $raw): array
     return sanitizeTopic($decoded);
 }
 
+/**
+ * Teksty dla kursantów mają tylko krótki myślnik "-". Model czasem wstawia
+ * pauzę lub półpauzę, którą kursant kopiuje dalej do postów.
+ */
+function bezDlugichMyslnikow(string $s): string
+{
+    $s = preg_replace('/\s*[\x{2014}\x{2013}]\s*/u', ' - ', $s);
+    return trim(preg_replace('/(\d) - (\d)/u', '$1-$2', (string) $s));
+}
+
 function sanitizeTopic(array $t): array
 {
     $tqs = is_array($t['tqs'] ?? null) ? $t['tqs'] : [];
@@ -539,11 +549,11 @@ function sanitizeTopic(array $t): array
 
     return [
         'id'          => (int) ($t['id'] ?? 0),
-        'title'       => mb_substr((string) ($t['title'] ?? ''), 0, 500),
-        'idea'        => mb_substr((string) ($t['idea']  ?? ''), 0, 500),
+        'title'       => mb_substr(bezDlugichMyslnikow((string) ($t['title'] ?? '')), 0, 500),
+        'idea'        => mb_substr(bezDlugichMyslnikow((string) ($t['idea']  ?? '')), 0, 500),
         'category'    => mb_substr((string) ($t['category'] ?? 'Edukacyjny'), 0, 50),
         'format'      => mb_substr((string) ($t['format']   ?? 'Post tekstowy'), 0, 50),
-        'pillar'      => mb_substr((string) ($t['pillar']   ?? ''), 0, 100),
+        'pillar'      => mb_substr(bezDlugichMyslnikow((string) ($t['pillar']   ?? '')), 0, 100),
         'source'      => mb_substr((string) ($t['source']   ?? 'AI'), 0, 50),
         'tqs'         => [
             'specificity'      => $spec,
@@ -555,7 +565,7 @@ function sanitizeTopic(array $t): array
             'total'            => $total,
         ],
         'status'      => $status,
-        'comment'     => mb_substr((string) ($t['comment'] ?? ''), 0, 500),
+        'comment'     => mb_substr(bezDlugichMyslnikow((string) ($t['comment'] ?? '')), 0, 500),
         'replacement' => $replacement,
     ];
 }
